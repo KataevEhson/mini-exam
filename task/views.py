@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from .serializer import *
 from .models import *
-
+from .permissions import *
 
 
 
@@ -24,6 +24,7 @@ def post_show_api_vievs(request):
 
 @api_view(['POST'])
 @login_required
+@custom_staff_required
 def post_create_api_vievs(request):
     title = request.data.get('title')
 
@@ -100,6 +101,7 @@ def post_create_with_serializer(request):
 
 
 @api_view(['POST'])
+@custom_login_requered
 def post_update_with_serializer(request, pk):
 
     post = Post.objects.filter(id = pk).first()
@@ -110,4 +112,46 @@ def post_update_with_serializer(request, pk):
         serializer.save(user=request.user)
         return Response({'message':'Пост успешно обновлен', 'post' : serializer.data})
     return Response(serializer.errors)
+
+
+
+
+
+@api_view(['POST'])
+@custom_permission_requered(['complate_task'])
+def post_complate_api_vievs(request, pk):
+    post = Post.objects.filter(id = pk).first()
+
+    if not post:
+        return Response({"Такого поста нету"})
+    
+    post.status = True
+
+    post.save()
+
+    return Response({"Статус усспешно обновлен тепер он True 😎"})
+
+
+
+
+
+
+@api_view(["GET", "POST"])
+@has_permission_or_readonly(["add_post"])
+def get_or_create(request):
+    if request.method == "POST":
+        title = request.data.get("title")
+
+        Post.objects.create(
+            title=title
+        )
+
+        return Response({"message": "Пост успешно создан"})
+
+    posts = Post.objects.filter()
+    
+    serializer = Post_serializer(posts, many=True)
+    return Response(serializer.data)
+
+
 
